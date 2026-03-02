@@ -1,0 +1,66 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "type": "Input",
+      "label": "User Query",
+      "nodeCategory": "input"
+    },
+    {
+      "id": "manager_agent",
+      "type": "Agent",
+      "label": "Talent Intelligence Coordinator",
+      "nodeCategory": "agent",
+      "agent_id": "69a57f6459dc22625b36765b"
+    },
+    {
+      "id": "sub_agent_1",
+      "type": "Agent",
+      "label": "Talent & Compensation Research",
+      "nodeCategory": "agent",
+      "agent_id": "69a57f45f325368344780113"
+    },
+    {
+      "id": "sub_agent_2",
+      "type": "Agent",
+      "label": "Competitive Hiring Intelligence",
+      "nodeCategory": "agent",
+      "agent_id": "69a57f454d5ec7939f23f783"
+    },
+    {
+      "id": "sub_agent_3",
+      "type": "Agent",
+      "label": "Skills & Sourcing Research",
+      "nodeCategory": "agent",
+      "agent_id": "69a57f45b9dae62bbc74b534"
+    },
+    {
+      "id": "output_node",
+      "type": "Output",
+      "label": "Intelligence Report",
+      "nodeCategory": "end"
+    }
+  ],
+  "edges": [
+    {
+      "source": "input_node",
+      "target": "manager_agent"
+    },
+    {
+      "source": "manager_agent",
+      "target": "sub_agent_1"
+    },
+    {
+      "source": "manager_agent",
+      "target": "sub_agent_2"
+    },
+    {
+      "source": "manager_agent",
+      "target": "sub_agent_3"
+    },
+    {
+      "source": "manager_agent",
+      "target": "output_node"
+    }
+  ]
+}

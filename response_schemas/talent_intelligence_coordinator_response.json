@@ -1,0 +1,116 @@
+{
+  "agent_name": "Talent Intelligence Coordinator",
+  "agent_id": "69a57f6459dc22625b36765b",
+  "description": "Coordinates three research sub-agents, aggregates their findings, and compiles a structured 3-5 page Talent Ecosystem Intelligence document with sections for each research domain, data highlights, and actionable hiring recommendations",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "executive_summary": "string",
+    "talent_availability": {
+      "market_overview": "string",
+      "supply_demand_analysis": "string",
+      "geographic_insights": "string",
+      "key_metrics": "string"
+    },
+    "compensation_benchmarks": {
+      "salary_ranges": "string",
+      "total_compensation": "string",
+      "benefits_overview": "string",
+      "trends": "string"
+    },
+    "competitor_hiring": {
+      "active_competitors": "string",
+      "hiring_patterns": "string",
+      "employer_branding": "string",
+      "market_positioning": "string"
+    },
+    "skills_trends": {
+      "technical_skills": "string",
+      "soft_skills": "string",
+      "certifications": "string",
+      "emerging_competencies": "string"
+    },
+    "sourcing_channels": {
+      "recommended_channels": "string",
+      "channel_effectiveness": "string",
+      "niche_communities": "string",
+      "diversity_sourcing": "string"
+    },
+    "hiring_timeline": {
+      "average_time_to_fill": "string",
+      "process_benchmarks": "string",
+      "optimization_tips": "string"
+    },
+    "recommendations": {
+      "immediate_actions": "string",
+      "short_term_strategy": "string",
+      "long_term_considerations": "string"
+    },
+    "report_metadata": {
+      "role_title": "string",
+      "target_market": "string",
+      "industry": "string",
+      "seniority_level": "string",
+      "generated_date": "string"
+    }
+  },
+  "example_response": {
+    "executive_summary": "sample string",
+    "talent_availability": {
+      "market_overview": "sample string",
+      "supply_demand_analysis": "sample string",
+      "geographic_insights": "sample string",
+      "key_metrics": "sample string"
+    },
+    "compensation_benchmarks": {
+      "salary_ranges": "sample string",
+      "total_compensation": "sample string",
+      "benefits_overview": "sample string",
+      "trends": "sample string"
+    },
+    "competitor_hiring": {
+      "active_competitors": "sample string",
+      "hiring_patterns": "sample string",
+      "employer_branding": "sample string",
+      "market_positioning": "sample string"
+    },
+    "skills_trends": {
+      "technical_skills": "sample string",
+      "soft_skills": "sample string",
+      "certifications": "sample string",
+      "emerging_competencies": "sample string"
+    },
+    "sourcing_channels": {
+      "recommended_channels": "sample string",
+      "channel_effectiveness": "sample string",
+      "niche_communities": "sample string",
+      "diversity_sourcing": "sample string"
+    },
+    "hiring_timeline": {
+      "average_time_to_fill": "sample string",
+      "process_benchmarks": "sample string",
+      "optimization_tips": "sample string"
+    },
+    "recommendations": {
+      "immediate_actions": "sample string",
+      "short_term_strategy": "sample string",
+      "long_term_considerations": "sample string"
+    },
+    "report_metadata": {
+      "role_title": "sample string",
+      "target_market": "sample string",
+      "industry": "sample string",
+      "seniority_level": "sample string",
+      "generated_date": "sample string"
+    }
+  },
+  "has_module_outputs": true,
+  "module_outputs_example": {
+    "artifact_files": [
+      {
+        "file_url": "https://example.com/file.pdf"
+      }
+    ]
+  }
+}

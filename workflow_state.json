@@ -1,0 +1,55 @@
+{
+  "app_name": "Talent Ecosystem Intelligence Document Generator",
+  "agents": {
+    "talent_compensation_research_agent": {
+      "agent_id": "69a57f45f325368344780113",
+      "name": "Talent & Compensation Research Agent",
+      "role": "sub_agent",
+      "provider": "perplexity",
+      "model": "sonar-pro",
+      "type": "text",
+      "file_output": false
+    },
+    "competitive_hiring_intelligence_agent": {
+      "agent_id": "69a57f454d5ec7939f23f783",
+      "name": "Competitive Hiring Intelligence Agent",
+      "role": "sub_agent",
+      "provider": "perplexity",
+      "model": "sonar-pro",
+      "type": "text",
+      "file_output": false
+    },
+    "skills_sourcing_research_agent": {
+      "agent_id": "69a57f45b9dae62bbc74b534",
+      "name": "Skills & Sourcing Research Agent",
+      "role": "sub_agent",
+      "provider": "perplexity",
+      "model": "sonar-pro",
+      "type": "text",
+      "file_output": false
+    },
+    "talent_intelligence_coordinator": {
+      "agent_id": "69a57f6459dc22625b36765b",
+      "name": "Talent Intelligence Coordinator",
+      "role": "manager",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "type": "file",
+      "file_output": true,
+      "managed_agents": [
+        "69a57f45f325368344780113",
+        "69a57f454d5ec7939f23f783",
+        "69a57f45b9dae62bbc74b534"
+      ]
+    }
+  },
+  "workflow": {
+    "pattern": "manager-subagent",
+    "entry_agent": "69a57f6459dc22625b36765b",
+    "sub_agents": [
+      "69a57f45f325368344780113",
+      "69a57f454d5ec7939f23f783",
+      "69a57f45b9dae62bbc74b534"
+    ]
+  }
+}
