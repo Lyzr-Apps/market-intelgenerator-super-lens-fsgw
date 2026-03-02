@@ -12,6 +12,8 @@ import InputForm from './sections/InputForm'
 import type { FormData } from './sections/InputForm'
 import LoadingState from './sections/LoadingState'
 import ReportViewer from './sections/ReportViewer'
+import ReportCustomizer, { DEFAULT_CUSTOMIZATION } from './sections/ReportCustomizer'
+import type { ReportCustomization } from './sections/ReportCustomizer'
 
 const AGENT_ID = '69a57f6459dc22625b36765b'
 const HISTORY_KEY = 'talent-intel-history'
@@ -143,6 +145,7 @@ export default function Page() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState('')
   const [sampleMode, setSampleMode] = useState(false)
+  const [customization, setCustomization] = useState<ReportCustomization>(DEFAULT_CUSTOMIZATION)
 
   useEffect(() => {
     setSessionId(Date.now().toString())
@@ -344,6 +347,11 @@ export default function Page() {
                 onClearError={() => setError(null)}
               />
 
+              <ReportCustomizer
+                customization={customization}
+                onCustomizationChange={setCustomization}
+              />
+
               {loading ? (
                 <LoadingState />
               ) : reportData ? (
@@ -353,6 +361,7 @@ export default function Page() {
                   onRegenerate={handleGenerate}
                   onRefine={handleRefine}
                   loading={loading}
+                  customization={customization}
                 />
               ) : (
                 <EmptyState />

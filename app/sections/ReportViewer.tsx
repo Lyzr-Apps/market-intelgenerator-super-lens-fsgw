@@ -1,18 +1,19 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import {
   FiFileText, FiDownload, FiCopy, FiRefreshCw,
   FiChevronDown, FiChevronUp, FiUsers, FiDollarSign,
   FiTarget, FiAward, FiSearch, FiClock, FiCheckCircle,
-  FiTrendingUp, FiSend, FiCheck
+  FiTrendingUp, FiSend, FiCheck, FiPrinter
 } from 'react-icons/fi'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { copyToClipboard } from '@/lib/clipboard'
+import type { ReportCustomization } from './ReportCustomizer'
 
 interface ReportViewerProps {
   reportData: Record<string, any>
@@ -20,6 +21,7 @@ interface ReportViewerProps {
   onRegenerate: () => void
   onRefine: (refinement: string) => void
   loading: boolean
+  customization: ReportCustomization
 }
 
 function renderMarkdown(text: string) {
@@ -143,12 +145,228 @@ const SECTIONS: SectionConfig[] = [
   },
 ]
 
+function markdownToHtml(text: string): string {
+  if (!text) return ''
+  return text
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith('### ')) return `<h4>${line.slice(4)}</h4>`
+      if (line.startsWith('## ')) return `<h3>${line.slice(3)}</h3>`
+      if (line.startsWith('# ')) return `<h2>${line.slice(2)}</h2>`
+      if (line.startsWith('- ') || line.startsWith('* '))
+        return `<li>${line.slice(2).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`
+      if (/^\d+\.\s/.test(line))
+        return `<li>${line.replace(/^\d+\.\s/, '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`
+      if (!line.trim()) return '<br/>'
+      return `<p>${line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`
+    })
+    .join('\n')
+}
+
+function generateDownloadableHtml(
+  reportData: Record<string, any>,
+  customization: ReportCustomization,
+): string {
+  const { colorScheme, format } = customization
+  const metadata = reportData?.report_metadata
+
+  const fontFamilyMap: Record<string, string> = {
+    sans: "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+    serif: "'Georgia', 'Times New Roman', serif",
+    mono: "'Consolas', 'Courier New', monospace",
+  }
+  const fontSizeMap: Record<string, string> = {
+    small: '10pt',
+    medium: '12pt',
+    large: '14pt',
+  }
+
+  const fontFamily = fontFamilyMap[format.fontFamily] || fontFamilyMap.sans
+  const fontSize = fontSizeMap[format.fontSize] || fontSizeMap.medium
+
+  let headerHtml = ''
+  if (format.headerStyle === 'banner') {
+    headerHtml = `
+      <div style="background-color: ${colorScheme.headerBg}; color: ${colorScheme.primaryFg}; padding: 32px 40px; margin: -40px -40px 32px -40px;">
+        <h1 style="margin: 0; font-size: 24pt; font-weight: 700; letter-spacing: -0.02em;">Talent Ecosystem Intelligence</h1>
+        <div style="margin-top: 8px; font-size: 11pt; opacity: 0.85;">
+          ${metadata?.role_title ?? ''} | ${metadata?.target_market ?? ''} | ${metadata?.industry ?? ''} | ${metadata?.seniority_level ?? ''}
+        </div>
+        <div style="margin-top: 4px; font-size: 9pt; opacity: 0.65;">Generated: ${metadata?.generated_date ?? new Date().toLocaleDateString()}</div>
+      </div>`
+  } else if (format.headerStyle === 'minimal') {
+    headerHtml = `
+      <div style="margin-bottom: 28px;">
+        <h1 style="margin: 0; font-size: 20pt; font-weight: 600; color: ${colorScheme.primary};">Talent Ecosystem Intelligence</h1>
+        <p style="margin: 6px 0 0; font-size: 10pt; color: ${colorScheme.muted};">
+          ${metadata?.role_title ?? ''} &mdash; ${metadata?.target_market ?? ''} &mdash; ${metadata?.industry ?? ''} &mdash; ${metadata?.seniority_level ?? ''}
+        </p>
+        <p style="margin: 2px 0 0; font-size: 9pt; color: ${colorScheme.muted};">Generated: ${metadata?.generated_date ?? new Date().toLocaleDateString()}</p>
+      </div>`
+  } else {
+    headerHtml = `
+      <div style="margin-bottom: 28px; border-bottom: 3px solid ${colorScheme.primary}; padding-bottom: 16px;">
+        <h1 style="margin: 0; font-size: 22pt; font-weight: 700; color: ${colorScheme.primary};">Talent Ecosystem Intelligence</h1>
+        <div style="margin-top: 8px; display: flex; gap: 16px; flex-wrap: wrap;">
+          <span style="font-size: 10pt; color: ${colorScheme.text}; font-weight: 600;">${metadata?.role_title ?? ''}</span>
+          <span style="font-size: 10pt; color: ${colorScheme.muted};">${metadata?.target_market ?? ''}</span>
+          <span style="font-size: 10pt; color: ${colorScheme.muted};">${metadata?.industry ?? ''}</span>
+          <span style="font-size: 10pt; color: ${colorScheme.muted};">${metadata?.seniority_level ?? ''}</span>
+        </div>
+        <p style="margin: 4px 0 0; font-size: 9pt; color: ${colorScheme.muted};">Generated: ${metadata?.generated_date ?? new Date().toLocaleDateString()}</p>
+      </div>`
+  }
+
+  let tocHtml = ''
+  if (format.includeTableOfContents) {
+    tocHtml = `
+      <div style="margin-bottom: 28px; padding: 20px; background-color: ${colorScheme.sectionBg}; border: 1px solid ${colorScheme.border}; border-radius: 8px;">
+        <h3 style="margin: 0 0 12px; font-size: 11pt; font-weight: 600; color: ${colorScheme.primary}; text-transform: uppercase; letter-spacing: 0.05em;">Table of Contents</h3>
+        <div style="columns: 2; column-gap: 24px;">
+          ${SECTIONS.map((s, idx) => `<p style="margin: 4px 0; font-size: 9.5pt;"><a href="#section-${s.key}" style="color: ${colorScheme.accent}; text-decoration: none;">${format.showSectionNumbers ? `${idx + 1}. ` : ''}${s.title}</a></p>`).join('\n')}
+        </div>
+      </div>`
+  }
+
+  const sectionsHtml = SECTIONS.map((section, sectionIdx) => {
+    const sectionData = section.key === 'executive_summary'
+      ? reportData?.executive_summary
+      : reportData?.[section.key]
+
+    if (section.key === 'executive_summary' && !sectionData) return ''
+    if (section.key !== 'executive_summary' && (!sectionData || typeof sectionData !== 'object')) return ''
+
+    const sectionNumber = format.showSectionNumbers ? `${sectionIdx + 1}. ` : ''
+
+    if (section.key === 'executive_summary') {
+      if (format.layout === 'executive') {
+        return `
+          <div id="section-${section.key}" style="margin-bottom: 28px; padding: 24px; background-color: ${colorScheme.sectionBg}; border-left: 4px solid ${colorScheme.accent}; border-radius: 0 8px 8px 0;">
+            <h2 style="margin: 0 0 12px; font-size: 14pt; font-weight: 700; color: ${colorScheme.primary};">${sectionNumber}${section.title}</h2>
+            <div style="color: ${colorScheme.text}; line-height: 1.65;">${markdownToHtml(String(sectionData ?? ''))}</div>
+          </div>`
+      }
+      return `
+        <div id="section-${section.key}" style="margin-bottom: 24px; page-break-inside: avoid;">
+          <h2 style="margin: 0 0 12px; font-size: 14pt; font-weight: 700; color: ${colorScheme.primary}; border-bottom: 2px solid ${colorScheme.border}; padding-bottom: 6px;">${sectionNumber}${section.title}</h2>
+          <div style="color: ${colorScheme.text}; line-height: 1.65;">${markdownToHtml(String(sectionData ?? ''))}</div>
+        </div>`
+    }
+
+    const fieldsHtml = section.fields.map((field) => {
+      const value = sectionData?.[field.key]
+      if (!value) return ''
+
+      if (format.layout === 'compact') {
+        return `
+          <div style="margin-bottom: 8px;">
+            <span style="font-weight: 600; font-size: 9pt; color: ${colorScheme.primary};">${field.label}: </span>
+            <span style="color: ${colorScheme.text}; font-size: 9.5pt;">${String(value).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, ' ').substring(0, 300)}${String(value).length > 300 ? '...' : ''}</span>
+          </div>`
+      }
+
+      return `
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 6px; font-size: 9pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: ${colorScheme.muted};">${field.label}</h4>
+          <div style="color: ${colorScheme.text}; line-height: 1.6;">${markdownToHtml(String(value))}</div>
+        </div>`
+    }).join('\n')
+
+    if (format.layout === 'executive' && section.key !== 'recommendations') {
+      return `
+        <div id="section-${section.key}" style="margin-bottom: 20px; page-break-inside: avoid;">
+          <h2 style="margin: 0 0 8px; font-size: 12pt; font-weight: 700; color: ${colorScheme.primary};">${sectionNumber}${section.title}</h2>
+          <div style="padding-left: 12px; border-left: 2px solid ${colorScheme.border};">${fieldsHtml}</div>
+        </div>`
+    }
+
+    return `
+      <div id="section-${section.key}" style="margin-bottom: 28px; page-break-inside: avoid;">
+        <div style="background-color: ${colorScheme.sectionBg}; border: 1px solid ${colorScheme.border}; border-radius: 8px; overflow: hidden;">
+          <div style="padding: 12px 20px; border-bottom: 1px solid ${colorScheme.border};">
+            <h2 style="margin: 0; font-size: 13pt; font-weight: 700; color: ${colorScheme.primary};">${sectionNumber}${section.title}</h2>
+          </div>
+          <div style="padding: 20px;">${fieldsHtml}</div>
+        </div>
+      </div>`
+  }).join('\n')
+
+  const footerHtml = `
+    <div style="margin-top: 40px; padding-top: 16px; border-top: 1px solid ${colorScheme.border}; text-align: center;">
+      <p style="font-size: 8pt; color: ${colorScheme.muted};">
+        Talent Ecosystem Intelligence Report &mdash; ${metadata?.role_title ?? ''} &mdash; ${metadata?.target_market ?? ''}
+      </p>
+      <p style="font-size: 8pt; color: ${colorScheme.muted};">
+        Generated on ${metadata?.generated_date ?? new Date().toLocaleDateString()} | Confidential
+      </p>
+    </div>`
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talent Intelligence Report - ${metadata?.role_title ?? 'Report'}</title>
+  <style>
+    @media print {
+      body { margin: 0; padding: 0; }
+      @page { margin: 20mm; size: A4; }
+      .no-print { display: none !important; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ${fontFamily};
+      font-size: ${fontSize};
+      color: ${colorScheme.text};
+      background: ${colorScheme.background};
+      margin: 0;
+      padding: 40px;
+      line-height: 1.55;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    h1, h2, h3, h4 { margin: 0; }
+    p { margin: 4px 0; }
+    li { margin: 3px 0; padding-left: 4px; }
+    ul, ol { padding-left: 20px; margin: 6px 0; }
+    strong { font-weight: 600; }
+    a { color: ${colorScheme.accent}; }
+    .print-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 10px 20px;
+      background: ${colorScheme.primary};
+      color: ${colorScheme.primaryFg};
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ${fontFamily};
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 1000;
+    }
+    .print-btn:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
+  ${headerHtml}
+  ${tocHtml}
+  ${sectionsHtml}
+  ${footerHtml}
+</body>
+</html>`
+}
+
 export default function ReportViewer({
   reportData,
   pdfUrl,
   onRegenerate,
   onRefine,
   loading,
+  customization,
 }: ReportViewerProps) {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
@@ -157,6 +375,7 @@ export default function ReportViewer({
   })
   const [refinementText, setRefinementText] = useState('')
   const [copied, setCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   const toggleSection = (key: string) => {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -207,6 +426,35 @@ export default function ReportViewer({
     }
   }
 
+  const handleDownloadHtml = () => {
+    setDownloading(true)
+    try {
+      const html = generateDownloadableHtml(reportData, customization)
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      const meta = reportData?.report_metadata
+      const filename = `talent-report-${(meta?.role_title ?? 'report').toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.html`
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const handlePrintPreview = () => {
+    const html = generateDownloadableHtml(reportData, customization)
+    const printWindow = window.open('', '_blank')
+    if (printWindow) {
+      printWindow.document.write(html)
+      printWindow.document.close()
+    }
+  }
+
   const handleRefine = () => {
     if (refinementText.trim()) {
       onRefine(refinementText.trim())
@@ -215,9 +463,11 @@ export default function ReportViewer({
   }
 
   const metadata = reportData?.report_metadata
+  const { colorScheme } = customization
 
   return (
     <div className="mt-6 space-y-4">
+      {/* Report Header Card */}
       <Card className="border border-border bg-card/80 backdrop-blur-md shadow-md">
         <CardContent className="py-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -230,13 +480,21 @@ export default function ReportViewer({
                 {metadata?.generated_date && <span className="text-xs text-muted-foreground">{metadata.generated_date}</span>}
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
               {pdfUrl && (
                 <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => window.open(pdfUrl, '_blank')}>
                   <FiDownload className="w-3.5 h-3.5" />
-                  Download PDF
+                  Agent PDF
                 </Button>
               )}
+              <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handleDownloadHtml} disabled={downloading}>
+                <FiDownload className="w-3.5 h-3.5" />
+                Download Report
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handlePrintPreview}>
+                <FiPrinter className="w-3.5 h-3.5" />
+                Print / PDF
+              </Button>
               <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handleCopy} disabled={copied}>
                 {copied ? <FiCheck className="w-3.5 h-3.5" /> : <FiCopy className="w-3.5 h-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
@@ -247,14 +505,26 @@ export default function ReportViewer({
               </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2 mt-3">
-            <button onClick={expandAll} className="text-xs text-primary hover:underline font-medium">Expand All</button>
-            <span className="text-muted-foreground text-xs">|</span>
-            <button onClick={collapseAll} className="text-xs text-primary hover:underline font-medium">Collapse All</button>
+
+          {/* Active Color Scheme Indicator */}
+          <div className="flex items-center gap-3 mt-3">
+            <div className="flex items-center gap-2">
+              <button onClick={expandAll} className="text-xs text-primary hover:underline font-medium">Expand All</button>
+              <span className="text-muted-foreground text-xs">|</span>
+              <button onClick={collapseAll} className="text-xs text-primary hover:underline font-medium">Collapse All</button>
+            </div>
+            <div className="flex items-center gap-1.5 ml-auto">
+              <div className="flex gap-0.5">
+                <div className="w-3 h-3 rounded-full border border-border" style={{ backgroundColor: colorScheme.primary }} />
+                <div className="w-3 h-3 rounded-full border border-border" style={{ backgroundColor: colorScheme.accent }} />
+              </div>
+              <span className="text-[10px] text-muted-foreground">{colorScheme.name} theme applied to downloads</span>
+            </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* Report Sections */}
       {SECTIONS.map((section) => {
         const isExpanded = expandedSections[section.key] ?? false
         const sectionData = section.key === 'executive_summary'
@@ -301,6 +571,7 @@ export default function ReportViewer({
         )
       })}
 
+      {/* Refinement Input */}
       <Card className="border border-border bg-card/80 backdrop-blur-md shadow-sm">
         <CardContent className="py-4">
           <div className="flex items-center gap-2.5">
